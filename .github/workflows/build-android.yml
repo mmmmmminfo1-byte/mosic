@@ -1,0 +1,45 @@
+name: Build SoundWave Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Extract project archive
+        run: unzip -q soundwave-android-project.zip
+      - name: Install npm dependencies
+        working-directory: soundwave-android
+        run: npm install
+      - name: Generate native Android project
+        working-directory: soundwave-android
+        run: npm run setup
+      - name: Build debug APK
+        working-directory: soundwave-android/android
+        run: ./gradlew assembleDebug
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SoundWave-Android-debug-apk
+          path: soundwave-android/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
